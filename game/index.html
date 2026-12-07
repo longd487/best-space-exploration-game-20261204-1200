@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VOIDCHART — Kestrel Survey of the Vela Reach</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #01020a; height: 100%; overflow: hidden; }
+  body {
+    font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #dfe8ff;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #stage { position: relative; width: 1280px; height: 720px; flex: none; }
+  #game { display: block; width: 1280px; height: 720px; background: #04060d; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+  #hud-top {
+    position: absolute; top: 0; left: 0; right: 0; height: 44px;
+    display: flex; align-items: center; gap: 18px; padding: 0 14px;
+    background: linear-gradient(to bottom, rgba(2,4,12,0.92), rgba(2,4,12,0.55) 80%, transparent);
+    font-size: 13px; letter-spacing: 0.04em; pointer-events: none;
+  }
+  #hud-top .brand { font-weight: 700; color: #ffd97a; letter-spacing: 0.12em; }
+  #hud-top .brand small { color: #8fa8c8; font-weight: 400; letter-spacing: 0.04em; }
+  .res { display: flex; align-items: center; gap: 6px; }
+  .res .label { color: #8fa8c8; font-size: 11px; }
+  .res .value { font-family: ui-monospace, Menlo, monospace; font-weight: 700; font-size: 15px; }
+  #fuel-wrap { display: flex; align-items: center; gap: 6px; }
+  #fuel-track { width: 110px; height: 8px; background: rgba(255,255,255,0.14); border-radius: 4px; overflow: hidden; }
+  #fuel-bar { height: 100%; width: 100%; background: #7dd87d; border-radius: 4px; }
+  #objective { margin-left: auto; color: #7dd87d; font-weight: 700; font-size: 13px; }
+
+  #log-panel {
+    position: absolute; top: 52px; right: 12px; width: 308px; max-height: 400px;
+    background: rgba(2,5,14,0.78); border: 1px solid rgba(140,170,220,0.25);
+    border-radius: 6px; padding: 8px 10px; pointer-events: none;
+  }
+  #log-panel .log-title { font-size: 11px; letter-spacing: 0.14em; color: #8fa8c8; margin-bottom: 6px; }
+  #log-list { list-style: none; margin: 0; padding: 0; font-size: 12px; line-height: 1.45; }
+  #log-list li { display: flex; gap: 6px; margin-bottom: 5px; }
+  #log-list .sol { color: #67e8f9; font-family: ui-monospace, Menlo, monospace; white-space: nowrap; }
+  #log-list .mark { color: #ffd97a; }
+
+  #minimap {
+    position: absolute; left: 12px; bottom: 44px; width: 190px; height: 136px;
+    border: 1px solid rgba(140,170,220,0.35); border-radius: 4px; pointer-events: none;
+  }
+  #minimap-label {
+    position: absolute; left: 12px; bottom: 184px; font-size: 10px; letter-spacing: 0.14em;
+    color: #8fa8c8; pointer-events: none;
+  }
+  #scan-prompt {
+    position: absolute; left: 50%; bottom: 52px; transform: translateX(-50%);
+    background: rgba(2,5,14,0.85); border: 1px solid rgba(103,232,249,0.5); color: #a5f3fc;
+    padding: 7px 16px; border-radius: 20px; font-size: 13px; letter-spacing: 0.03em;
+    pointer-events: none; white-space: nowrap;
+  }
+  #help-bar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 32px;
+    display: flex; align-items: center; justify-content: center; gap: 22px;
+    background: linear-gradient(to top, rgba(2,4,12,0.92), transparent);
+    font-size: 12px; color: #8fa8c8; pointer-events: none;
+  }
+  #help-bar b { color: #dfe8ff; }
+  #paused-badge {
+    position: absolute; top: 56px; left: 50%; transform: translateX(-50%);
+    color: #ffd97a; font-weight: 700; letter-spacing: 0.2em; font-size: 14px;
+    background: rgba(2,5,14,0.85); border: 1px solid rgba(255,217,122,0.5);
+    padding: 6px 18px; border-radius: 4px; pointer-events: none;
+  }
+
+  .overlay {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    background: rgba(2,4,12,0.72); z-index: 5;
+  }
+  .overlay h1 {
+    margin: 0 0 8px; font-size: 52px; letter-spacing: 0.18em; color: #ffd97a;
+    text-shadow: 0 0 24px rgba(255,217,122,0.45);
+  }
+  .overlay h2 { margin: 0 0 10px; font-size: 15px; letter-spacing: 0.3em; color: #67e8f9; font-weight: 400; }
+  .overlay p { max-width: 560px; margin: 6px 0; font-size: 14px; line-height: 1.6; color: #c6d4ea; }
+  .overlay .cta { margin-top: 18px; font-size: 15px; letter-spacing: 0.14em; color: #ffffff; font-weight: 700; }
+  .overlay .stats { margin-top: 12px; font-family: ui-monospace, Menlo, monospace; font-size: 15px; color: #7dd87d; }
+  .overlay .keys { margin-top: 16px; font-size: 12px; color: #8fa8c8; line-height: 1.9; }
+  .overlay .keys b { color: #dfe8ff; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="1280" height="720"></canvas>
+
+  <div id="hud-top">
+    <span class="brand">VOIDCHART <small>· KESTREL SURVEY · VELA REACH</small></span>
+    <span class="res" id="fuel-wrap"><span class="label">FUEL</span><span id="fuel-track"><span id="fuel-bar"></span></span><span class="value" id="res-fuel">100</span></span>
+    <span class="res"><span class="label">ORE</span><span class="value" id="res-ore">0</span></span>
+    <span class="res"><span class="label">DATA</span><span class="value" id="res-data">0</span></span>
+    <span class="res"><span class="label">CREDITS</span><span class="value" id="res-credits">0</span></span>
+    <span id="objective">SURVEYED 0 / 6</span>
+  </div>
+
+  <div id="log-panel">
+    <div class="log-title">SURVEY LOG</div>
+    <ul id="log-list"></ul>
+  </div>
+
+  <div id="minimap-label">SECTOR MAP</div>
+  <canvas id="minimap" width="190" height="136"></canvas>
+
+  <div id="scan-prompt" class="hidden"></div>
+  <div id="paused-badge" class="hidden">❚❚ PAUSED</div>
+
+  <div id="help-bar">
+    <span><b>WASD / Arrows</b> thrust</span>
+    <span><b>Click</b> autopilot</span>
+    <span><b>E</b> scan</span>
+    <span><b>P</b> pause</span>
+    <span><b>R</b> restart</span>
+  </div>
+
+  <div id="overlay-title" class="overlay">
+    <h2>KESTREL SURVEY · SECTOR 7G</h2>
+    <h1>VOIDCHART</h1>
+    <p>Six uncharted planets. Three anomalies that should not exist. One ship,
+       one tank of fuel, and a logbook that will outlive you if you fly it right.</p>
+    <p>Survey every planet to complete the sector. Scan anomalies for data and
+       credits. Mind your fuel — Kestrel Anchorage is the only pump in the Reach.</p>
+    <div class="cta">CLICK TO LAUNCH</div>
+    <div class="keys">
+      <b>WASD / Arrows</b> thrust &nbsp;·&nbsp; <b>Click</b> autopilot to a point &nbsp;·&nbsp; <b>E</b> scan when in range<br>
+      <b>P</b> pause &nbsp;·&nbsp; <b>R</b> restart
+    </div>
+  </div>
+
+  <div id="overlay-victory" class="overlay hidden">
+    <h2>SECTOR SURVEY COMPLETE</h2>
+    <h1>THE REACH IS CHARTED</h1>
+    <p>All six planets surveyed, every anomaly logged. The Kestrel returns home
+       with a hold full of ore, a drive full of data, and a map no one else has.</p>
+    <div class="stats" id="victory-stats"></div>
+    <div class="cta">PRESS R TO FLY IT AGAIN</div>
+  </div>
+
+  <div id="overlay-adrift" class="overlay hidden">
+    <h2>OUT OF FUEL</h2>
+    <h1>ADRIFT</h1>
+    <p>The tanks are dry and the Reach does not send tow trucks. The Kestrel
+       drifts on, her logbook the only thing still transmitting.</p>
+    <div class="cta">PRESS R TO RESTART THE SURVEY</div>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
